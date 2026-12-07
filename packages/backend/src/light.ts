@@ -1,5 +1,10 @@
 import {Request, Response} from "express";
 import {execSync} from "child_process";
+import * as path from "path";
+import {fileURLToPath} from "url";
+
+// Absolute path, so it works no matter where the process was started (backend or runner)
+const BRIGHTNESS_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../brightness.py");
 
 export function light() {
     return (req: Request, res: Response) => {
@@ -22,7 +27,7 @@ export function light() {
 
             if (hasWaveshare) {
                 console.log(`chaning brightness to waveshare ${brightness}`)
-                console.log(execSync(`sudo python3 brightness.py ${brightness}`));
+                console.log(execSync(`sudo python3 "${BRIGHTNESS_SCRIPT}" ${brightness}`));
             } else if (hasBacklight) {
                 console.log("chaning brightness to backlight")
                 console.log(execSync(`echo ${brightness} | sudo tee /sys/class/backlight/${backlightList}/brightness`));
