@@ -5,7 +5,6 @@ import {customElement, state} from 'lit/decorators.js';
 import {consume} from "@lit-labs/context";
 import {type ApplicationContext, applicationContext} from "../../ApplicationContext";
 import {ifNotNull} from "../../utils/ifDefined";
-import QRCode from "qrcode";
 import {Track} from "@spotify/web-api-ts-sdk";
 
 declare global {
@@ -59,11 +58,15 @@ export class SpotifyPage extends LitElement {
             top: 140px;
         }
 
-        .qr {
-            cursor: pointer;
+        .message {
             position: absolute;
-            left: calc(50% - 200px);
-            top: calc(50% - 200px);
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 640px;
+            font-size: 36px;
+            line-height: 1.4;
+            text-align: center;
         }
 
         .background {
@@ -201,24 +204,27 @@ export class SpotifyPage extends LitElement {
     accessor controllers!: ApplicationContext;
 
     @state()
-    accessor qrUrl: string | null = null;
-
-    @state()
     accessor light: number = 100;
+
+    private onUpdate = () => this.requestUpdate();
 
     connectedCallback() {
         super.connectedCallback();
-        this.controllers.spotifyController.addListener("update", () => {
-            this.requestUpdate();
-            QRCode.toDataURL(this.controllers.spotifyController.getUrl()).then(url => this.qrUrl = url);
-        });
-        QRCode.toDataURL(this.controllers.spotifyController.getUrl()).then(url => this.qrUrl = url);
+        this.controllers.spotifyController.addListener("update", this.onUpdate);
+    }
+
+    disconnectedCallback() {
+        this.controllers.spotifyController.removeListener("update", this.onUpdate);
+        super.disconnectedCallback();
     }
 
     render() {
         const spotifyController = this.controllers.spotifyController;
-        if (!(spotifyController as any).token) {
-            return this.generateQrCode();
+        if (spotifyController.loggedIn === undefined) {
+            return html``;
+        }
+        if (!spotifyController.loggedIn) {
+            return html`<div class="message">Zaloguj się do Spotify w panelu administratora. Kod QR jest w ustawieniach ⚙️</div>`;
         }
 
         const devices = spotifyController.devices;
@@ -305,15 +311,6 @@ export class SpotifyPage extends LitElement {
             </select>`
     }
 
-    private generateQrCode() {
-        return html`
-            <img class="qr"
-                 @click=${() => this.controllers.spotifyController.tryAuth()}
-                 width="400"
-                 height="400"
-                 src=${this.qrUrl}/>
-        `;
-    }
 
 
 }

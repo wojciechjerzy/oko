@@ -128,7 +128,7 @@ import {html} from "lit";
         data,
         state,
         menuController,
-        spotifyController: new SpotifyController(),
+        spotifyController: new SpotifyController({communicationController}),
         clockController: new ClockController(),
         brightnessController: new BrightnessController({communicationController, state, data}),
         communicationController,

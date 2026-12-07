@@ -4,6 +4,7 @@ import * as path from "path";
 import {fileURLToPath} from "url";
 import {addressEndpoint} from "./addressEndpoint.js";
 import {configGetEndpoint, configPutEndpoint} from "./config/configEndpoints.js";
+import {spotifyRouter} from "./spotify/spotifyRouter.js";
 import {info} from "./info.js";
 import {light} from "./light.js";
 import {shutdown} from "./shutdown.js";
@@ -30,6 +31,7 @@ export function createApp() {
     app.get("/address", addressEndpoint());
     app.get("/config/:name", configGetEndpoint());
     app.put("/config/:name", configPutEndpoint());
+    app.use("/spotify", spotifyRouter());
     app.get("/info", info());
     app.get("/light", light());
     app.get("/shutdown", shutdown());

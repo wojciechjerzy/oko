@@ -77,7 +77,9 @@ export const viewStyles = css`
         flex-wrap: wrap;
     }
 
-    button {
+    button, .button {
+        display: inline-block;
+        text-decoration: none;
         padding: 8px 16px;
         border-radius: 8px;
         border: 1px solid var(--border);
@@ -87,11 +89,11 @@ export const viewStyles = css`
         cursor: pointer;
     }
 
-    button:hover:not(:disabled) {
+    button:hover:not(:disabled), .button:hover {
         border-color: var(--accent);
     }
 
-    button.primary {
+    .primary {
         background: var(--accent);
         border-color: var(--accent);
         color: #1a1405;
@@ -101,6 +103,21 @@ export const viewStyles = css`
     button:disabled {
         opacity: 0.5;
         cursor: default;
+    }
+
+    .card p {
+        margin: 16px 0 0;
+    }
+
+    .card p:first-child {
+        margin-top: 0;
+    }
+
+    input[name="code"] {
+        font-family: ui-monospace, monospace;
+        font-size: 20px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
     }
 
     .ok {

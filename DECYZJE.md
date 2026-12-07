@@ -5,6 +5,27 @@ Format wpisu: data, czego dotyczy, decyzja lub wniosek i krótkie uzasadnienie.
 
 ---
 
+## 2026-12-08: Logowanie do Spotify przez kod wpisywany w panelu administratora
+
+**Odrzucone:** powrót z logowania na `http://127.0.0.1:8080/admin.html` z wklejaniem adresu na telefonie. Nie działało jak trzeba, cofnięte. Zostaje osobna strona logowania pod https (`packages/spotify`, hostowana na `teampretzels.com/spotify-redirect/`).
+
+**Decyzje**
+- **Panel → zakładka „Spotify”:** stan konta, przycisk „Zaloguj się do Spotify” (otwiera stronę logowania z `?clientId=...`) i pole na kod. Jest też „Wyloguj”.
+- **Strona logowania (`packages/spotify`):** robi PKCE w przeglądarce (jest pod https, więc ma `crypto.subtle`). Po zalogowaniu generuje 8-znakowy kod bez mylących znaków (pokazywany jako `ABCD-EFGH`), zapisuje token w `backend.php?sessionId=<kod>` i pokazuje kod. `backend.php` bez zmian: odczyt kasuje wpis, więc kod jest jednorazowy. Zniknął stary tryb z `sessionId` w adresie i kodem QR na kiosku.
+- **Backend OKO (`src/spotify/`):** `POST /spotify/code {code}` normalizuje kod (wielkie litery, bez myślnika), pobiera token z `backend.php`, sprawdza go odświeżeniem i zapisuje `refresh_token` oraz nazwę konta w `config/spotify.json` (poza `features.ts`, więc niedostępny przez `/config`). Odświeża token na 10 min przed wygaśnięciem (jedno odświeżenie naraz). Przy `invalid_grant` wylogowuje. Pozostałe endpointy: `GET status` (z `loginUrl`), `POST logout`, `POST import`, `GET token` (dla kiosku, bez `refresh_token`).
+- **Kiosk:** `SpotifyController` z `BackendTokenStrategy` (własna `IAuthStrategy` SDK) bierze token z `GET /spotify/token`. Bez logowania strona Spotify pokazuje „Zaloguj się do Spotify w panelu administratora…”. Stary `refresh_token` z `localStorage` jest jednorazowo przenoszony do backendu. Usunięto `ClientId.ts` i `generateRandomString.ts`. `client_id` jest teraz w backendzie (`SPOTIFY_CLIENT_ID`).
+- Przy okazji `SpotifyPage` zdejmuje listener `update` w `disconnectedCallback`.
+
+**Wdrożenie**
+- Nową stronę logowania trzeba zbudować (`npm -w @wojciechjerzy/oko-spotify run build`) i wgrać `packages/spotify/dist` na `teampretzels.com/spotify-redirect/`. Stara wersja na serwerze nie pokaże kodu.
+- `dist` jest w `.gitignore`, ale `packages/spotify/dist` jest w gicie, więc nowe pliki dodajemy przez `git add -f`.
+
+**Weryfikacja**
+- `tsc` (frontend, backend) i ESLint przechodzą. Na działającym runnerze: `status` i `token` bez logowania, kod złej długości → 400, nieistniejący kod → 400. Cała droga przez prawdziwy `backend.php` sprawdzona fałszywym tokenem: zapis pod kodem, odbiór przez OKO, odrzucenie przez Spotify (`invalid_grant`) i jednorazowość kodu.
+- **Nie przetestowano** prawdziwego logowania (wymaga wgrania nowej strony).
+
+---
+
 ## 2026-12-08: Ustawienia funkcji w backendzie i formularz „Album Google” w panelu
 
 **Decyzje**

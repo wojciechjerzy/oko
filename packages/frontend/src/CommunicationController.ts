@@ -1,3 +1,5 @@
+import type {AccessToken} from "@spotify/web-api-ts-sdk";
+
 const rest = "http://localhost:2137/";
 
 export type Info = {
@@ -15,6 +17,29 @@ export type Address = {
 
 export class CommunicationController {
     readonly rest = rest;
+
+    async fetchSpotifyToken(): Promise<{ clientId: string, token: AccessToken | null }> {
+        const response = await fetch(rest + "spotify/token");
+        const body = await response.json();
+        if (!response.ok) {
+            throw new Error(body.error);
+        }
+        return body;
+    }
+
+    /** Jednorazowe przeniesienie logowania Spotify z dawnego localStorage kiosku do backendu. */
+    async importSpotifyRefreshToken(refresh_token: string): Promise<{ message: string }> {
+        const response = await fetch(rest + "spotify/import", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({refresh_token}),
+        });
+        const body = await response.json();
+        if (!response.ok) {
+            throw new Error(body.error);
+        }
+        return body;
+    }
 
     async saveConfig<T>(name: string, config: T): Promise<{ config: T, message: string }> {
         const response = await fetch(rest + `config/${name}`, {
