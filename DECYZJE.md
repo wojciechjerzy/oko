@@ -5,6 +5,104 @@ Format wpisu: data, czego dotyczy, decyzja lub wniosek i krótkie uzasadnienie.
 
 ---
 
+## 2026-12-08: Ustawienia funkcji w backendzie i formularz „Album Google” w panelu
+
+**Decyzje**
+- **Każda funkcja ma własny formularz i własne ustawienia.** W panelu to osobna sekcja (`src/admin/views/<Nazwa>View.ts` plus wpis w `views.ts`). W backendzie to osobny plik `packages/backend/config/<nazwa>.json`.
+- Backend: `GET /config/:name` zwraca ustawienia (z wartościami domyślnymi), a `PUT /config/:name` je sprawdza i zapisuje. Odpowiedź to `{config, message}`, a przy błędzie 400 `{error}` z komunikatem po polsku dla użytkownika. Listę funkcji trzymamy w `src/config/features.ts`. Każda ma `defaults` i `validate` (wzór: `photosConfig.ts`). Nieznana nazwa daje 404.
+- Zapis jest atomowy (plik tymczasowy i `rename`). Katalog `packages/backend/config` jest w `.gitignore`, bo to dane urządzenia.
+- **Album Google:** ustawienia `photos` = `{albumUrl}`. Walidacja wymaga adresu `https://` i sprawdza, czy w albumie są zdjęcia (`fetchImageUrls`), a komunikat podaje ich liczbę. Puste pole usuwa album.
+- Adres albumu nie jest już w `localStorage` kiosku (usunięto `state.photoUrl`). `GET /photo` sam bierze go z ustawień (parametr `?url=` nadal działa). Przy pierwszym starcie `main.ts` przenosi stary `data.photosUrl` do backendu i usuwa go z `localStorage` dopiero po udanym zapisie.
+- Strona zdjęć na OKO nie ma już pola na adres. Bez albumu pokazuje komunikat „Ustaw album w panelu administratora…” i sprawdza ponownie co 10 s, więc zdjęcia pojawiają się chwilę po zapisie w panelu. Zmiana albumu na inny działa od następnego zdjęcia (co minutę).
+- Panel: wspólne style sekcji są w `src/admin/styles.ts`, a `api.ts` ma `getConfig`/`saveConfig` i pokazuje treść błędu z backendu.
+- Przy okazji `GET /photo` ma `try/catch` i `return` po 404. Wcześniej brak zdjęć kończył się błędem serwera.
+
+**Weryfikacja**
+- `tsc` (frontend, backend) i ESLint dla zmienionych plików przechodzą. Na działającym runnerze: `GET /config/photos` → `{"albumUrl":""}`, nieznana funkcja → 404, zły URL, `http://` i strona bez zdjęć → 400 z opisem i bez zapisu, preflight CORS dla `PUT` → 204, `/photo` bez albumu → 400.
+- Nie testowano zapisu prawdziwego albumu (brak linku).
+
+---
+
+## 2026-12-08: Kod QR do panelu administratora na stronie ustawień
+
+**Decyzje**
+- Strona `settings` pokazuje kod QR z adresem panelu, np. `http://192.168.1.188:8080/admin.html`. Telefon w tej samej sieci skanuje go i otwiera panel.
+- Kiosk działa na `localhost`, więc frontend nie zna adresu IP Pi. Nowy endpoint backendu `GET /address` (`addressEndpoint.ts`) zwraca `{host, ips}`: adresy IPv4 z `os.networkInterfaces()`, bez `127.0.0.1`, najpierw `wlan*`, potem `eth*`/`en*`. Nie dopisaliśmy tego do `/info`, bo ten woła `sudo` i skanuje Wi-Fi, więc jest wolny.
+- Kod QR powstaje przy każdym wejściu na stronę ustawień, bo DHCP może zmienić adres. Port bierzemy z `location.port` (8080). Kod generuje biblioteka `qrcode`, ta sama co w module Spotify.
+- Strona ustawień pokazuje **tylko** kod QR (520 px, na środku) z tytułem i adresem. Usunęliśmy z niej formularze „Album” (`photoUrl`) i „WIFI” (zapis sieci przez `POST /wifi`). Na ekranie OKO nie da się już ich zmienić. Docelowo przeniesiemy je do panelu administratora.
+- `CommunicationController.saveWifi` nie jest teraz nigdzie używany. Zostaje do czasu przeniesienia Wi-Fi do panelu.
+- Adres przez IP, a nie `nazwa.local` (mDNS), bo Android nie zawsze obsługuje `.local`.
+- `.ctirc` wyklucza też `vite.config.ts`. Bez tego `ctix` dopisywał `export * from '../vite.config'` do `src/index.ts`.
+
+**Weryfikacja**
+- `tsc` dla frontendu i backendu oraz ESLint przechodzą. `/address` na działającym runnerze zwraca `{"host":"Hostia","ips":["192.168.1.188"]}`.
+
+---
+
+## 2026-12-08: Panel administratora jako `admin.html` we frontendzie
+
+**Decyzje**
+- Panel do wprowadzania danych to druga strona frontendu: `packages/frontend/admin.html` obok `index.html`. Jego kod jest w `packages/frontend/src/admin/`. Vite serwuje go na tym samym porcie co aplikację: `http://<ip-pi>:8080/admin.html` (działa też `/admin`).
+- Najpierw był osobny pakiet `packages/admin` na porcie 8081, ale z niego zrezygnowaliśmy. Jedna aplikacja i jeden port są prostsze.
+- Panel to zwykła strona responsywna na telefon lub laptop (menu z boku, na telefonie u góry). **Nie** dotyczy jej płótno 1080×1080 ani okrągły ekran.
+- Panel łączy się z backendem pod adresem `http://<host strony>:2137/` (`src/admin/api.ts`), a nie `localhost`, bo działa na innym urządzeniu niż backend.
+- Budowa: `AdminApp.ts` to szkielet (nagłówek, menu, sekcja wybrana w `#hash`). Listę sekcji trzymamy w `src/admin/views.ts`, a każda sekcja to komponent w `src/admin/views/`. Pierwsza sekcja, „Stan urządzenia” (`StatusView`), czyta `/info` i służy za wzór dla kolejnych formularzy.
+- `src/admin/**` jest wykluczony z `ctix` (`.ctirc`), więc nie trafia do `src/index.ts`. Inaczej główna aplikacja ładowałaby komponenty panelu.
+
+**Poprawka runnera (przy okazji)**
+- Po zmianie `vite.config.ts` Vite restartuje serwer i woła `configureServer` ponownie, **zanim** zamknie stary serwer. Skutki: backend nie wstawał (port 2137 był zajęty), a zegar LED startował drugi raz (dwa procesy `led-consumer.py`).
+- Rozwiązanie: serwer backendu i flaga zegara LED są w stanie procesu (`globalThis.__oko`) i po restarcie używamy ich ponownie. Odświeżana jest tylko aplikacja Express.
+
+**Weryfikacja**
+- `tsc --noEmit` dla frontendu i runnera oraz ESLint przechodzą. Tymczasowy serwer frontendu odpowiada 200 na `/`, `/admin.html`, `/admin` i moduły `src/admin`.
+- Działający runner trzeba zrestartować (po wcześniejszych restartach Vite zostały w nim zajęte porty i dwa procesy LED).
+
+**Do decyzji**
+- Jakie dane wprowadzamy w panelu i gdzie je trzymamy w backendzie (np. plik JSON i endpointy `GET`/`POST`).
+- Czy panel ma mieć hasło (jest dostępny dla całej sieci lokalnej).
+
+---
+
+## 2026-12-07: Frontend bez kompilacji (usunięty `dist`)
+
+**Decyzja**
+- Frontend, tak jak backend, uruchamiamy tylko z plików `.ts`. Vite (runner albo `npm run frontend`) serwuje je bezpośrednio z `src`.
+- Usunięto zbudowany `packages/frontend/dist` (był w gicie), skrypt `build` frontendu, sekcję `build` w `vite.config.ts` i `express.static(frontend/dist)` w `createApp.ts`. Nic z tego nie korzystało, bo Chromium otwiera `localhost:8080`. Backend na 2137 serwował tylko starą wersję.
+- `tsconfig.json` frontendu ma `noEmit: true`, a `dist` trafił do `.gitignore`.
+- Skrypt `watch` (`ctix build` + `tsc --watch --noEmit`) zostaje, bo tylko generuje `index.ts` i sprawdza typy.
+
+**Weryfikacja**
+- `tsc --noEmit` dla backendu, frontendu i runnera przechodzi bez błędów. Działający runner odpowiada: 8080 → 200, `/src/main.ts` → 200, `/info` → 200.
+
+---
+
+## 2026-12-07: Aktualizacja TypeScript odłożona
+
+**Wniosek**
+- Obecnie: TypeScript 5.9.3, jedna zależność w głównym `package.json`, wspólna dla wszystkich pakietów.
+- Najnowszy jest TS 7.0.2 (kompilator w Go), ale `typescript-eslint` 8.75.0 wymaga `typescript >=4.8.4 <6.1.0`. Najnowsza zgodna wersja to TS 6.0.3.
+- Przy TS 6 i 7 trzeba poprawić `tsconfig.base.json`: `moduleResolution: "node"` i `baseUrl` są przestarzałe.
+- Pakiet `typescript` nie jest potrzebny do uruchomienia aplikacji. Runner (Vite) i `tsx` usuwają typy przez esbuild bez sprawdzania typów. `tsc` służy tylko do typechecku, a aktualizacja TS dotyczy też zgodności z ESLintem.
+- Typecheck na TS 5.9: backend, frontend i runner bez błędów. Spotify ma 1 błąd w `vite.config.ts:24`, który był już wcześniej.
+
+**Decyzja**
+- Na razie nie aktualizujemy. Wrócimy do tego, gdy `typescript-eslint` będzie obsługiwał TS 7.
+
+---
+
+## 2026-12-07: `run` i `run-dev` uruchamiają runnera
+
+**Decyzja**
+- `npm run run` (a więc `./run.sh`, autostart i skrót na pulpicie) oraz `npm run run-dev` uruchamiają teraz **runnera** (`npm run runner`) zamiast osobno `backend` i `frontend`. Rozstrzyga to pytanie z wpisu o module `runner`.
+- Chromium uruchamiają nowe skrypty `chromium-kiosk` (dla `run`) i `chromium-window` (dla `run-dev`, zwykłe okno). Oba czekają 5 s na start serwera.
+- Stare skrypty `backend`, `frontend` i `frontend-dev` zostają do ręcznego użycia.
+
+**Weryfikacja**
+- Po uruchomieniu runnera działały: frontend (8080 → 200), backend (`/info` na 2137) i proces `led-consumer.py`.
+- Sprawdzono, że ścieżki w backendzie nie zależą od katalogu roboczego (`Pixels.ts`, `light.ts`, `createApp.ts` liczą je z `import.meta.url`).
+
+---
+
 ## 2026-12-07: `sudo` bez hasła (czarny ekran po starcie)
 
 **Wniosek**

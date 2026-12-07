@@ -24,7 +24,6 @@ import {html} from "lit";
     const communicationController = new CommunicationController();
     const data: Data = localStorage.getItem("data") ? JSON.parse(localStorage.getItem("data")!) : {};
     const state: State = {
-        photoUrl: new ObservableValue(data.photosUrl),
         menus: new ObservableValue<Button[][]>([]),
         page: new ObservableValue<Page>(data.page ?? "clock"),
         focusedElement: new ObservableValue<HTMLInputElement | undefined>(undefined),
@@ -37,10 +36,16 @@ import {html} from "lit";
         localStorage.setItem("data", JSON.stringify(data));
     })
 
-    state.photoUrl.addListener(value => {
-        data.photosUrl = value;
-        localStorage.setItem("data", JSON.stringify(data));
-    })
+    // Adres albumu był kiedyś w localStorage kiosku. Teraz ustawia się go w panelu administratora,
+    // a trzyma backend. Przenosimy stary adres jeden raz.
+    if (data.photosUrl) {
+        communicationController.saveConfig("photos", {albumUrl: data.photosUrl})
+            .then(() => {
+                delete data.photosUrl;
+                localStorage.setItem("data", JSON.stringify(data));
+            })
+            .catch(e => console.warn("Old album URL not migrated, will retry on next start", e));
+    }
 
     state.wifi.value = await communicationController.fetchInfo();
 
@@ -127,7 +132,7 @@ import {html} from "lit";
         clockController: new ClockController(),
         brightnessController: new BrightnessController({communicationController, state, data}),
         communicationController,
-        photoController: new PhotoController({communicationController, state})
+        photoController: new PhotoController({communicationController})
     };
     document.body.appendChild(root);
 

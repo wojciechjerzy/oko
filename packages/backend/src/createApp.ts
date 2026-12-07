@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import * as path from "path";
 import {fileURLToPath} from "url";
+import {addressEndpoint} from "./addressEndpoint.js";
+import {configGetEndpoint, configPutEndpoint} from "./config/configEndpoints.js";
 import {info} from "./info.js";
 import {light} from "./light.js";
 import {shutdown} from "./shutdown.js";
@@ -13,7 +15,6 @@ import {wifisEndpoint} from "./wifisEndpoint.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../../..");
-const FRONTEND_DIST = path.resolve(__dirname, "../../frontend/dist");
 
 export const PORT = 2137;
 
@@ -26,6 +27,9 @@ export function createApp() {
     app.use(express.json());
     app.use(cors());
 
+    app.get("/address", addressEndpoint());
+    app.get("/config/:name", configGetEndpoint());
+    app.put("/config/:name", configPutEndpoint());
     app.get("/info", info());
     app.get("/light", light());
     app.get("/shutdown", shutdown());
@@ -34,7 +38,6 @@ export function createApp() {
     app.get("/wifi", wifiGetEndpoint());
     app.post("/wifi", wifiPostEndpoint());
     app.get("/wifis", wifisEndpoint());
-    app.use(express.static(FRONTEND_DIST));
 
     return app;
 }

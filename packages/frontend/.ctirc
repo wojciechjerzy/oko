@@ -104,7 +104,9 @@
       //
       // @mode create, bundle
       "exclude": [
-        "dist"
+        "dist",
+        "src/admin/**",
+        "vite.config.ts"
       ],
       
       

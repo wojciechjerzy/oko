@@ -1,5 +1,6 @@
 import {css, html, LitElement} from 'lit';
-import {customElement} from 'lit/decorators.js';
+import {customElement, state} from 'lit/decorators.js';
+import QRCode from "qrcode";
 import {consume} from "@lit-labs/context";
 import {type ApplicationContext, applicationContext} from "../../ApplicationContext";
 
@@ -9,6 +10,10 @@ declare global {
     }
 }
 
+/**
+ * Strona ustawień pokazuje tylko kod QR do panelu administratora (`admin.html`).
+ * Telefon w tej samej sieci skanuje go i otwiera panel.
+ */
 @customElement("settings-page")
 export class SettingsPage extends LitElement {
 
@@ -27,117 +32,73 @@ export class SettingsPage extends LitElement {
             left: 0px;
             top: 0px;
             position: absolute;
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            gap: 24px;
+            text-align: center;
         }
 
-        .settings {
-            background-color: white;
-            border-radius: 5px;
-            width: 400px;
+        img {
+            width: 520px;
+            height: 520px;
+            border-radius: 24px;
+            background: white;
+        }
+
+        .title {
+            font-size: 40px;
+        }
+
+        .url {
+            font-size: 24px;
+            opacity: 0.7;
         }
     `;
 
     @consume({context: applicationContext, subscribe: true})
     accessor controllers!: ApplicationContext;
 
+    /** Adres panelu administratora w sieci lokalnej, np. http://192.168.1.188:8080/admin.html */
+    @state()
+    accessor adminUrl: string | undefined;
+
+    @state()
+    accessor adminQr: string | undefined;
 
     connectedCallback() {
         super.connectedCallback();
+        void this.loadAdminQr();
     }
 
-    disconnectedCallback() {
-        super.disconnectedCallback();
+    /**
+     * Kiosk działa na `localhost`, więc adres IP w sieci bierzemy z backendu (`/address`).
+     * Pobieramy go przy każdym wejściu na stronę, bo DHCP może go zmienić.
+     */
+    async loadAdminQr() {
+        try {
+            const {ips} = await this.controllers.communicationController.fetchAddress();
+            if (ips.length === 0) {
+                this.adminUrl = undefined;
+                this.adminQr = undefined;
+                return;
+            }
+            this.adminUrl = `http://${ips[0]}:${location.port || "8080"}/admin.html`;
+            this.adminQr = await QRCode.toDataURL(this.adminUrl, {width: 1040, margin: 2});
+        } catch (e) {
+            console.error("Admin QR code not generated", e);
+        }
     }
 
     render() {
-        const network = {
-            ssid: this.controllers.state.wifi.value.networks[0]?.ssid ?? "",
-            psk: this.controllers.state.wifi.value.networks[0]?.psk ?? ""
-        };
-        let photoUrl = this.controllers.state.photoUrl.value;
         return html`
             <div class="content">
-                <div>
-                    <table class="settings">
-                        <tbody>
-                        <tr>
-                            <td colspan="3">Album</td>
-                        </tr>
-                        <tr>
-                            <td>Nazwa:</td>
-                            <td>
-                                <input type="text"
-                                       .value=${this.controllers.state.photoUrl.value}
-                                       @focus=${(e: Event) => this.controllers.menuController.focus(e.target as HTMLInputElement)}
-                                       @input=${(e: InputEvent) => photoUrl = (e.target as HTMLInputElement).value}
-                                />
-                            </td>
-                        </tr>
-                        <tr>
-                            <td colspan="2">
-                                <button @click=${() => {
-                                    this.controllers.state.photoUrl.value = photoUrl;
-                                }}>Zapisz
-                                </button>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div>
-                    <table class="settings">
-                        <tbody>
-                        <tr>
-                            <td colspan="3">WIFI</td>
-                        </tr>
-                        <tr>
-                            <td>Nazwa:</td>
-                            <td>
-                                <input type="text"
-                                       .value=${network?.ssid}
-                                       @focus=${(e: Event) => this.controllers.menuController.focus(e.target as HTMLInputElement)}
-                                       @input=${(e: InputEvent) => network.ssid = (e.target as HTMLInputElement).value}
-                                />
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>Hasło:</td>
-                            <td>
-                                <input type="text"
-                                       .value=${network?.psk}
-                                       @focus=${(e: Event) => this.controllers.menuController.focus(e.target as HTMLInputElement)}
-                                       @input=${(e: InputEvent) => network.psk = (e.target as HTMLInputElement).value}
-                                />
-                            </td>
-                        </tr>
-                        <tr>
-                            <td colspan="2">
-                                <button @click=${() => {
-                                    this.controllers.communicationController.saveWifi(network);
-                                    this.controllers.state.wifi.value.networks = [network];
-                                }}>Zapisz
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td colspan="2">
-                                Dostępne sieci:<br/>
-                                ${this.controllers.state.wifi.value.availableNetworks
-                                        .sort((a, b) => b.signal - a.signal)
-                                        .map(network => html`
-                                            <div>${network.ssid}</div>`
-                                        )}
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <div class="title">Panel administratora</div>
+                ${this.adminQr
+                        ? html`<img src=${this.adminQr} alt="Kod QR do panelu administratora"/>
+                               <div class="url">${this.adminUrl}</div>`
+                        : html`<div class="url">Brak połączenia z siecią</div>`}
             </div>`
     }
 }

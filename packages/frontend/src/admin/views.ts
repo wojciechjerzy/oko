@@ -1,0 +1,22 @@
+import {html, type TemplateResult} from "lit";
+import "./views/StatusView";
+import "./views/PhotosView";
+
+/**
+ * Lista sekcji panelu. Nowy formularz do wprowadzania danych dodajemy tak:
+ * 1. tworzymy komponent w `src/views/` (wzór: `StatusView.ts`),
+ * 2. importujemy go wyżej i dopisujemy wpis poniżej.
+ *
+ * Każda funkcja OKO ma własną sekcję z osobnym formularzem i własnymi ustawieniami
+ * w backendzie (`/config/<nazwa>`, wzór: `PhotosView.ts`).
+ */
+export type AdminView = {
+    id: string;
+    label: string;
+    render: () => TemplateResult;
+};
+
+export const views: AdminView[] = [
+    {id: "status", label: "Stan urządzenia", render: () => html`<status-view></status-view>`},
+    {id: "photos", label: "Album Google", render: () => html`<photos-view></photos-view>`}
+];

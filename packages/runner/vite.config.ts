@@ -10,6 +10,18 @@ const BACKEND_SRC = path.resolve(__dirname, "../backend/src");
 type RequestHandler = (req: http.IncomingMessage, res: http.ServerResponse) => void;
 
 /**
+ * State kept for the whole process. Vite re-runs configureServer after a restart
+ * (e.g. a change in vite.config.ts) and creates the new server before closing the old one.
+ * Port 2137 and the LED clock are therefore opened only once and reused.
+ */
+type OkoProcessState = {
+    handler: RequestHandler | null;
+    backendServer?: http.Server;
+    clockStarted?: boolean;
+};
+const okoState: OkoProcessState = ((globalThis as { __oko?: OkoProcessState }).__oko ??= {handler: null});
+
+/**
  * Runs the backend (Express) inside the Vite process:
  * - loads backend/src/createApp.ts with ssrLoadModule (TypeScript, no tsx needed),
  * - listens on the backend port (2137), so the frontend works without changes,
@@ -20,12 +32,11 @@ function okoBackend(): Plugin {
         name: "oko-backend",
         apply: "serve",
         async configureServer(server: ViteDevServer) {
-            let handler: RequestHandler | null = null;
             let port = 2137;
 
             const load = async () => {
                 const mod = await server.ssrLoadModule(path.join(BACKEND_SRC, "createApp.ts"));
-                handler = mod.createApp();
+                okoState.handler = mod.createApp();
                 port = mod.PORT;
             };
 
@@ -35,21 +46,23 @@ function okoBackend(): Plugin {
                 server.config.logger.error(`[oko-backend] failed to load backend: ${e}`);
             }
 
-            const backendServer = http.createServer((req, res) => {
-                if (handler) {
-                    handler(req, res);
-                } else {
-                    res.statusCode = 503;
-                    res.end("Backend not loaded (see the runner console)");
-                }
-            });
-            backendServer.on("error", (e: NodeJS.ErrnoException) => {
-                server.config.logger.error(e.code === "EADDRINUSE"
-                    ? `[oko-backend] port ${port} is in use (is another backend running?)`
-                    : `[oko-backend] server error: ${e}`);
-            });
-            backendServer.listen(port, () => server.config.logger.info(`[oko-backend] backend: http://localhost:${port}`));
-            server.httpServer?.on("close", () => backendServer.close());
+            if (!okoState.backendServer) {
+                const backendServer = http.createServer((req, res) => {
+                    if (okoState.handler) {
+                        okoState.handler(req, res);
+                    } else {
+                        res.statusCode = 503;
+                        res.end("Backend not loaded (see the runner console)");
+                    }
+                });
+                backendServer.on("error", (e: NodeJS.ErrnoException) => {
+                    server.config.logger.error(e.code === "EADDRINUSE"
+                        ? `[oko-backend] port ${port} is in use (is another backend running?)`
+                        : `[oko-backend] server error: ${e}`);
+                });
+                backendServer.listen(port, () => server.config.logger.info(`[oko-backend] backend: http://localhost:${port}`));
+                okoState.backendServer = backendServer;
+            }
 
             // Hot reload of the backend after a change in backend/src
             server.watcher.add(BACKEND_SRC);
@@ -68,10 +81,13 @@ function okoBackend(): Plugin {
                 }, 100);
             });
 
-            // The LED clock starts once (it controls hardware, so it is not reloaded)
-            server.ssrLoadModule(path.join(BACKEND_SRC, "startPixelClock.ts"))
-                .then(mod => mod.startPixelClock())
-                .catch(e => server.config.logger.warn(`[oko-backend] LED clock not started: ${e}`));
+            // The LED clock starts once per process (it controls hardware, so it is not reloaded)
+            if (!okoState.clockStarted) {
+                okoState.clockStarted = true;
+                server.ssrLoadModule(path.join(BACKEND_SRC, "startPixelClock.ts"))
+                    .then(mod => mod.startPixelClock())
+                    .catch(e => server.config.logger.warn(`[oko-backend] LED clock not started: ${e}`));
+            }
         }
     };
 }

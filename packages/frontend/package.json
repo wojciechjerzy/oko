@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "watch": "ctix build ; tsc --watch --noEmit",
-    "build": "vite build --watch",
     "dev": "vite"
   },
   "dependencies": {

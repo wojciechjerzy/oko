@@ -2,7 +2,7 @@ import {css, html, LitElement, PropertyValues} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {consume} from "@lit-labs/context";
 import {type ApplicationContext, applicationContext} from "../../ApplicationContext";
-import {ifUndefined} from "../../utils/ifDefined";
+import {AlbumNotConfiguredError} from "./PhotoController";
 
 declare global {
     interface HTMLElementTagNameMap {
@@ -13,7 +13,6 @@ declare global {
 @customElement("photo-page")
 export class PhotoPage extends LitElement {
     private timeout: number = 0;
-    private temporaryURL: string = "https://photos.app.goo.gl/";
 
     static template({clazz}: { clazz: string }) {
         return html`
@@ -49,22 +48,18 @@ export class PhotoPage extends LitElement {
                 }
             }
 
-            .input {
+            .message {
                 position: absolute;
-                font-size: 32px;
                 left: 50%;
                 top: 50%;
                 transform: translate(-50%, -50%);
-                width: 80%
-            }
-
-            .confirm {
-                position: absolute;
-                font-size: 32px;
-                left: 50%;
-                top: calc(50% + 50px);
-                transform: translate(-50%, -50%);
-                width: 80%
+                width: 640px;
+                padding: 32px;
+                border-radius: 24px;
+                background: rgba(0, 0, 0, 0.6);
+                font-size: 36px;
+                line-height: 1.4;
+                text-align: center;
             }
         }
     `;
@@ -74,6 +69,10 @@ export class PhotoPage extends LitElement {
 
     @state()
     accessor url: string | null = JSON.parse(localStorage.getItem("photo") ?? "null");
+
+    /** Komunikat zamiast zdjęcia, np. gdy album nie jest ustawiony w panelu administratora. */
+    @state()
+    accessor message: string | undefined;
 
     connectedCallback() {
         super.connectedCallback();
@@ -92,8 +91,24 @@ export class PhotoPage extends LitElement {
 
     async next() {
         clearTimeout(this.timeout);
-        this.url = await this.controllers.photoController.getPhotoUrl();
-        this.timeout = setTimeout(() => this.next(), 60000) as any;
+        let delay = 60000;
+        try {
+            this.url = await this.controllers.photoController.getPhotoUrl();
+            this.message = undefined;
+        } catch (e) {
+            // Bez albumu sprawdzamy częściej, żeby zdjęcia pojawiły się szybko po zapisie w panelu.
+            delay = 10000;
+            if (e instanceof AlbumNotConfiguredError) {
+                this.url = null;
+                this.message = "Ustaw album w panelu administratora. Kod QR jest w ustawieniach ⚙️";
+            } else {
+                console.error("Photo not loaded", e);
+                this.message = this.url ? undefined : "Nie udało się pobrać zdjęcia";
+            }
+        }
+        if (this.isConnected) {
+            this.timeout = window.setTimeout(() => this.next(), delay);
+        }
     }
 
     render() {
@@ -103,23 +118,7 @@ export class PhotoPage extends LitElement {
                     <div class="photo" style="background-image: url('${this.url}')">
                     </div>
                 </div>
-                ${ifUndefined(this.controllers.state.photoUrl.value, () =>
-                        html`<input class="input"
-                                    type="text"
-                                    .value=${this.temporaryURL}
-                                    @input=${(e: Event) => this.temporaryURL = (e.target as HTMLInputElement).value}
-                                    @blur=${(e: Event) => this.controllers.menuController.blur(e.target as HTMLInputElement)}
-                                    @focus=${(e: Event) => this.controllers.menuController.focus(e.target as HTMLInputElement)}
-                        /><br/>
-                        <button
-                                class="confirm"
-                                @click="${(e: Event) => {
-                                    this.controllers.state.photoUrl.value = this.temporaryURL;
-                                    this.requestUpdate()
-                                    this.next();
-                                }}"
-                        >Confirm
-                        </button>`)}
+                ${this.message ? html`<div class="message">${this.message}</div>` : ""}
             </div>
         `
     }

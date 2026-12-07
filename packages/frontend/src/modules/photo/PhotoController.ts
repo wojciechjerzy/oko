@@ -1,34 +1,35 @@
 import {CommunicationController} from "../../CommunicationController";
-import {State} from "../../State";
+
+/** Brak albumu w ustawieniach (backend: 400 „Album URL not configured”). */
+export class AlbumNotConfiguredError extends Error {
+}
 
 export class PhotoController {
     private communication: CommunicationController;
-    private state: State;
 
-    constructor({state, communicationController}: { state: State, communicationController: CommunicationController }) {
+    constructor({communicationController}: { communicationController: CommunicationController }) {
         this.communication = communicationController;
-        this.state = state;
     }
 
+    /**
+     * Losowe zdjęcie z albumu jako data URL. Adres albumu zna backend
+     * (ustawienia `photos` z panelu administratora).
+     */
     async getPhotoUrl(): Promise<string> {
-        const value = this.state.photoUrl.value;
-        if (!value) {
-            return "";
+        const response = await fetch(`${this.communication.rest}photo?${Math.random()}`);
+        if (response.status === 400) {
+            throw new AlbumNotConfiguredError();
         }
-        const image = document.createElement("img");
-        image.crossOrigin = "anonymous";
-        image.src = `http://localhost:2137/photo?url=${value}&` + Math.random();
-        const base64 = await new Promise<string>(resolve => image.onload = () => {
-            const canvas = document.createElement("canvas");
-            canvas.width = image.naturalWidth;
-            canvas.height = image.naturalHeight;
-
-            const ctx = canvas.getContext("2d")!;
-            ctx.drawImage(image, 0, 0);
-
-            const base64 = canvas.toDataURL("image/jpeg");
-            resolve(base64);
+        if (!response.ok) {
+            const body = await response.json().catch(() => undefined) as { error?: string } | undefined;
+            throw new Error(body?.error ?? `${response.status} ${response.statusText}`);
+        }
+        const blob = await response.blob();
+        return await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
         });
-        return base64;
     }
 }

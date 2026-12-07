@@ -4,8 +4,7 @@
     "dist"
   ],
   "compilerOptions": {
-    "outDir": "dist",
-    "sourceRoot": "src",
+    "noEmit": true,
     "rootDir": "."
   }
 }
