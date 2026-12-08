@@ -1,5 +1,7 @@
 import {html, type TemplateResult} from "lit";
 import "./views/StatusView";
+import "./views/PageView";
+import "./views/BrightnessView";
 import "./views/PhotosView";
 import "./views/SpotifyView";
 
@@ -19,6 +21,8 @@ export type AdminView = {
 
 export const views: AdminView[] = [
     {id: "status", label: "Stan urządzenia", render: () => html`<status-view></status-view>`},
+    {id: "page", label: "Strona ekranu", render: () => html`<page-view></page-view>`},
+    {id: "brightness", label: "Jasność", render: () => html`<brightness-view></brightness-view>`},
     {id: "photos", label: "Album Google", render: () => html`<photos-view></photos-view>`},
     {id: "spotify", label: "Spotify", render: () => html`<spotify-view></spotify-view>`}
 ];

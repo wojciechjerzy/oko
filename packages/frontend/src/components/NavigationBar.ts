@@ -28,64 +28,61 @@ export class NavigationBar extends LitElement {
             </navigation-bar>`
     }
 
+    /**
+     * Przyciski to koła rozłożone równo na okręgu o promieniu 490 px (środek płótna 540,540),
+     * czyli w pasie przy krawędzi okrągłego ekranu. Liczba miejsc to `numberOfButtons`.
+     * Zawartość przycisku (emoji, tekst, obrazek) jest przycięta do koła.
+     */
     static styles = css`
         :host {
             pointer-events: none;
         }
 
         .content {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            //background-color: rgba(0, 0, 0, 50%);
-            mask: url("#navigation-mask");
-            -webkit-mask: url("#navigation-mask");
-            clip-path: url("#navigation-clipPath");
-            -webkit-clip-path: url("#navigation-clipPath");
-            pointer-events: all;
-        }
-
-        .contentBorder {
             position: absolute;
-            width: 884px;
-            height: 884px;
-            //background-color: black;
-            border-radius: 500px;
-            left: 50%;
-            top: 50%;
-            translate: -50% -50%;
+            inset: 0;
         }
 
         .button {
+            /* kąt między przyciskami i kąt tego przycisku (środek dawnego wycinka) */
             --alfa: calc(360deg / var(--steps));
-            --sin: sin(0.5 * var(--alfa));
-            --cos: cos(0.5 * var(--alfa));
-            left: 50%;
-            top: 50%;
+            --angle: calc((var(--step) + 0.5) * var(--alfa));
+            --radius: 490px;
+            /* średnica: najwyżej 92 px (pas ma 100 px), mniej, gdy przycisków jest dużo */
+            --size: min(92px, calc(2 * var(--radius) * sin(0.5 * var(--alfa)) - 8px));
+
             position: absolute;
+            left: calc(50% + cos(var(--angle)) * var(--radius));
+            top: calc(50% + sin(var(--angle)) * var(--radius));
+            translate: -50% -50%;
+            width: var(--size);
+            height: var(--size);
+            box-sizing: border-box;
+            border: 2px solid white;
+            border-radius: 50%;
+            overflow: hidden;
+            background-color: rgba(0, 0, 0, 0.6);
+            color: white;
+            font-size: calc(var(--size) * 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
-            clip-path: polygon(0px 0px, 600px 0px, calc(cos(var(--alfa)) * 600px) calc(sin(var(--alfa)) * 600px));
-            rotate: calc(var(--step) * var(--alfa));
-
-            .buttonBackground {
-                position: absolute;
-                width: 600px;
-                height: 600px;
-            }
-
-            .buttonLabel {
-                position: absolute;
-                left: calc(var(--cos) * 490px);
-                top: calc(var(--sin) * 490px);
-                translate: -50% -50%;
-                rotate: calc(var(--step) * var(--alfa) * -1);
-                font-size: 64px;
-                color: white;
-            }
+            pointer-events: auto;
+            user-select: none;
         }
 
+        .button > * {
+            max-width: 100%;
+            max-height: 100%;
+        }
 
-    }
+        /* Ikony Lucide (utils/icon.ts): kreska w kolorze tekstu, 55% średnicy przycisku. */
+        .button svg {
+            width: 55%;
+            height: 55%;
+            stroke-width: 1.75;
+        }
     `;
 
     @property({type: Array})
@@ -97,61 +94,15 @@ export class NavigationBar extends LitElement {
     render() {
         return html`
             <div class="content">
-
-                ${this.buttons.map((button, index, array) => {
-                    return html`
-                        <div
-                                class="button"
-                                style="--step:${index}; --steps:${this.numberOfButtons}"
-                                @mousedown=${(e: PointerEvent) => e.preventDefault()}
-                                @click=${() => button.onClick(this.buttons)}>
-                            <div class="buttonBackground"></div>
-                            <div class="buttonLabel">${button.name}</div>
-                        </div>
-                    `
-                })}
-                <svg width="0" height="0">
-                    <defs>
-                        <mask id="navigation-mask">
-                            <rect width="1080" height="1080" fill="black"/>
-
-                            <circle
-                                    cx="540"
-                                    cy="540"
-                                    r="540"
-                                    fill="white"
-                            />
-
-                            <circle
-                                    cx="540"
-                                    cy="540"
-                                    r="440"
-                                    fill="black"
-                            />
-                        </mask>
-                        <clipPath id="navigation-clipPath">
-                            <path
-                                    fill-rule="evenodd"
-                                    d="
-          M540,540
-          m-540,0
-          a540,540 0 1,0 1080,0
-          a540,540 0 1,0 -1080,0
-
-          M540,540
-          m-440,0
-          a440,440 0 1,1 880,0
-          a440,440 0 1,1 -880,0
-        "
-                            />
-                        </clipPath>
-                    </defs>
-                </svg>
-                <div class="contentBorder"></div>
+                ${this.buttons.map((button, index) => html`
+                    <div class="button"
+                         style="--step:${index}; --steps:${this.numberOfButtons}"
+                         @mousedown=${(e: MouseEvent) => e.preventDefault()}
+                         @click=${() => button.onClick(this.buttons)}>
+                        ${button.name}
+                    </div>
+                `)}
             </div>
         `
     }
-
-
 }
-

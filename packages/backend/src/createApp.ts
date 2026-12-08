@@ -3,8 +3,9 @@ import cors from "cors";
 import * as path from "path";
 import {fileURLToPath} from "url";
 import {addressEndpoint} from "./addressEndpoint.js";
-import {configGetEndpoint, configPutEndpoint} from "./config/configEndpoints.js";
+import {configGetEndpoint, configPutEndpoint, configWaitEndpoint} from "./config/configEndpoints.js";
 import {spotifyRouter} from "./spotify/spotifyRouter.js";
+import {pageRouter} from "./page/pageRouter.js";
 import {info} from "./info.js";
 import {light} from "./light.js";
 import {shutdown} from "./shutdown.js";
@@ -30,8 +31,10 @@ export function createApp() {
 
     app.get("/address", addressEndpoint());
     app.get("/config/:name", configGetEndpoint());
+    app.get("/config/:name/wait", configWaitEndpoint());
     app.put("/config/:name", configPutEndpoint());
     app.use("/spotify", spotifyRouter());
+    app.use("/page", pageRouter());
     app.get("/info", info());
     app.get("/light", light());
     app.get("/shutdown", shutdown());

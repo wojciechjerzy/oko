@@ -40,6 +40,11 @@ export class BrightnessPage extends LitElement {
             font-size: 100px;
         }
 
+        .mode {
+            font-size: 36px;
+            opacity: 0.6;
+        }
+
         input {
             width: 400px;
             height: 100px;
@@ -70,9 +75,12 @@ export class BrightnessPage extends LitElement {
                 <div class="value">
                     ${this.controllers.state.brightness.value}%
                 </div>
+                <div class="mode">
+                    ${this.controllers.brightnessController.config?.auto === false ? "ręcznie" : "auto"}
+                </div>
                 <div class="value">
                     <input type="range" min="0" max="100" value="${this.controllers.state.brightness.value}"
-                           @change=${(e: Event) => this.controllers.state.brightness.value = parseInt((e.target as HTMLInputElement).value)}
+                           @change=${(e: Event) => this.controllers.brightnessController.setManual(parseInt((e.target as HTMLInputElement).value))}
                     />
                 </div>
 

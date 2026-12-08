@@ -91,8 +91,6 @@ export class ClockPage extends LitElement {
         const [firstHour, secondHour] = this.controllers.clockController.getHours(this.now).split("");
         const [firstMinute, secondMinute] = this.controllers.clockController.getMinutes(this.now).split("");
         return html`
-            Test
-
             <div class="content">
                 <div class="time">
                     ${ClockNumber.template({

@@ -37,6 +37,11 @@ export const api = {
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(body)
     }),
+    put: <T>(path: string, body: unknown) => request<T>(path, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+    }),
     /** Ustawienia jednej funkcji OKO (`GET /config/<nazwa>`). */
     getConfig: <T>(name: string) => request<T>(`config/${name}`),
     /** Zapis ustawień jednej funkcji (`PUT /config/<nazwa>`). Backend je sprawdza; przy błędzie rzuca wyjątek z opisem. */

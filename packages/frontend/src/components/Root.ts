@@ -3,6 +3,7 @@ import {provide} from "@lit-labs/context";
 import {customElement} from 'lit/decorators.js'
 import {type ApplicationContext, applicationContext} from "../ApplicationContext";
 import {ClockPage} from "../modules/clock/ClockPage";
+import {AnalogClockPage} from "../modules/clock/AnalogClockPage";
 import {MoonPage} from "../modules/moon/MoonPage";
 import {PhotoPage} from "../modules/photo/PhotoPage";
 import {SettingsPage} from "../modules/settings/SettingsPage";
@@ -87,6 +88,7 @@ export class Root extends LitElement {
                     inlineSwitch<Page>({
                         spotify: () => SpotifyPage.template({clazz: "page"}),
                         clock: () => ClockPage.template({clazz: "page"}),
+                        analogClock: () => AnalogClockPage.template({clazz: "page"}),
                         photos: () => PhotoPage.template({clazz: "page"}),
                         moon: () => MoonPage.template({clazz: "page"}),
                         cat: () => CatsPage.template({clazz: "page"}),

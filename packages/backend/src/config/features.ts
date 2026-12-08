@@ -1,4 +1,5 @@
 import {photosConfig} from "./photosConfig.js";
+import {brightnessConfig} from "./brightnessConfig.js";
 
 export type ConfigFeature<T extends object> = {
     defaults: T;
@@ -15,7 +16,8 @@ export type ConfigFeature<T extends object> = {
  * Nazwa wpisu to nazwa pliku w `config/` i część adresu `/config/<nazwa>`.
  */
 export const features = {
-    photos: photosConfig
+    photos: photosConfig,
+    brightness: brightnessConfig
 } satisfies Record<string, ConfigFeature<object>>;
 
 export type FeatureName = keyof typeof features;

@@ -45,6 +45,8 @@ export class ClockNumber extends LitElement {
                 box-sizing: border-box;
                 border: 2px solid black;
                 background-color: white;
+                /* Jawnie, bo body ma color: white (index.html) i cyfry byłyby białe na białym. */
+                color: black;
 
                 .font {
                     position: absolute;
