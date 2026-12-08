@@ -9,6 +9,7 @@ export const PAGES = [
     {id: "photos", label: "Zdjęcia", icon: "📷"},
     {id: "moon", label: "Księżyc", icon: "🌝"},
     {id: "cat", label: "Kot", icon: "🐱"},
+    {id: "fireplace", label: "Kominek", icon: "🔥"},
     {id: "settings", label: "Ustawienia", icon: "⚙️"},
     {id: "brightness", label: "Jasność", icon: "🔆"}
 ] as const;

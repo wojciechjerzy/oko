@@ -1,5 +1,6 @@
 export * from './ApplicationContext';
 export * from './CommunicationController';
+export * from './ConfigController';
 export * from './Data';
 export * from './ObservableValue';
 export * from './Page';
@@ -16,6 +17,7 @@ export * from './modules/clock/AnalogClockPage';
 export * from './modules/clock/ClockController';
 export * from './modules/clock/ClockNumber';
 export * from './modules/clock/ClockPage';
+export * from './modules/fireplace/FireplacePage';
 export * from './modules/moon/CatsPage';
 export * from './modules/moon/MoonPage';
 export * from './modules/photo/PhotoController';

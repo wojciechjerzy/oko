@@ -1,5 +1,6 @@
 import {photosConfig} from "./photosConfig.js";
 import {brightnessConfig} from "./brightnessConfig.js";
+import {analogClockConfig} from "./analogClockConfig.js";
 
 export type ConfigFeature<T extends object> = {
     defaults: T;
@@ -17,7 +18,8 @@ export type ConfigFeature<T extends object> = {
  */
 export const features = {
     photos: photosConfig,
-    brightness: brightnessConfig
+    brightness: brightnessConfig,
+    analogClock: analogClockConfig
 } satisfies Record<string, ConfigFeature<object>>;
 
 export type FeatureName = keyof typeof features;

@@ -5,6 +5,39 @@ Format wpisu: data, czego dotyczy, decyzja lub wniosek i krótkie uzasadnienie.
 
 ---
 
+## 2026-12-08: Kominek (film z YouTube)
+
+**Decyzje**
+- Nowa strona `fireplace` (`frontend/src/modules/fireplace/FireplacePage.ts`) z filmem YouTube `sVQwfD5RxC4` („Fireplace 4K UHD”, FOBOS PLANET; osadzanie jest dozwolone, oEmbed zwraca 200).
+- Jest w menu (ikona Lucide `Flame`, po kocie) i na liście stron w backendzie (`pages.ts`: „Kominek” 🔥), więc można ją też włączyć z panelu.
+- Film wypełnia całe płótno: iframe 1920×1080 wyśrodkowany na 1080×1080 (jak `object-fit: cover`). Boki filmu są przycięte, ale okrąg jest wypełniony bez czarnych pasów.
+- Parametry osadzenia: `autoplay=1`, `mute=1`, `loop=1` z `playlist=<id>` (bez `playlist` YouTube nie zapętla pojedynczego filmu), `controls=0`, `disablekb=1`, `fs=0`, `rel=0`, `iv_load_policy=3`, `playsinline=1`.
+- **Bez dźwięku:** Chromium nie pozwala na autoodtwarzanie z dźwiękiem bez gestu użytkownika. Dźwięk wymagałby flagi `--autoplay-policy=no-user-gesture-required` w skryptach `chromium-*`.
+- iframe ma `pointer-events: none`, żeby nakładki YouTube nie pojawiały się po dotknięciu. Dotyk trafia do strony, a menu działa normalnie.
+
+**Weryfikacja**
+- `tsc` (frontend i backend) przechodzi, a ESLint nie zgłasza nic w nowych plikach. Zrzut prawdziwego ekranu po `PUT /page {"page":"fireplace"}`: ogień na całym ekranie, bez napisów i przycisków YouTube, przycisk menu widoczny.
+
+---
+
+## 2026-12-08: Ustawienia zegara analogowego w panelu
+
+**Decyzje**
+- Nowe ustawienie `analogClock` (`backend/src/config/analogClockConfig.ts`):
+  - `numerals`: `"all"` (1–12), `"quarters"` (12, 3, 6, 9) albo `"none"` (domyślnie),
+  - kolory `#rrggbb`: `dialColor` (tarcza = całe okrągłe tło, domyślnie `#000000`), `tickColor` (linie pomocnicze i cyfry, `#ffffff`), `hourHandColor` i `minuteHandColor` (`#ffffff`), `secondHandColor` (sekundnik i kapsel, `#ff5a36`).
+  - Walidacja: każdy kolor musi pasować do `#rrggbb` (zapisywany małymi literami), `numerals` musi mieć jedną z trzech wartości. Brakujące pola dostają wartości domyślne.
+- Kreski minutowe mają 45% koloru linii pomocniczych (`color-mix`). Cyfry stoją na promieniu 320 px (R − 110), mają 80 px i kolor linii pomocniczych.
+- Zrezygnowano z automatycznego doboru koloru kresek do tarczy (był przez chwilę), bo kolor linii pomocniczych ustawia się teraz ręcznie.
+- **Panel → zakładka „Zegar analogowy”:** cyfry (Wszystkie / Co trzy / Żadne), pięć pól koloru (`<input type="color">`) i „Przywróć domyślne”. Każda zmiana zapisuje się od razu.
+- **Ekran OKO, nowy wspólny `ConfigController`** (w `ApplicationContext`): `configController.watch(nazwa, domyślne)` zwraca `ObservableValue`, które aktualizuje się od razu po zapisie w panelu (jedna pętla `GET /config/<nazwa>/wait` na nazwę). Nowe ustawienia stron korzystają z niego. `BrightnessController` ma na razie własną pętlę.
+
+**Weryfikacja**
+- `tsc` i ESLint przechodzą. Walidacja odrzuca złe kolory.
+- Zrzut prawdziwego ekranu: jasna tarcza `#f4f1ea`, ciemne kreski, cyfry 12/3/6/9 i czerwony sekundnik pojawiły się ok. 2 s po `PUT`. Wariantu „wszystkie cyfry” nie widziano na zrzucie, bo w międzyczasie użytkownik zmieniał ustawienia w panelu (ekran pokazał dokładnie zapisane wartości).
+
+---
+
 ## 2026-12-08: Zegar analogowy
 
 **Decyzje**

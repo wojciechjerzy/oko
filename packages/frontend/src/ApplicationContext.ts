@@ -7,6 +7,7 @@ import {Button, NavigationBar} from "./components/NavigationBar";
 import {State} from "./State";
 import {Data} from "./Data";
 import {CommunicationController} from "./CommunicationController";
+import {ConfigController} from "./ConfigController";
 
 type AflabetType = "abc" | "ABC" | "123" | "!@#";
 
@@ -142,5 +143,6 @@ export type ApplicationContext = {
     brightnessController: BrightnessController,
     photoController: PhotoController,
     communicationController: CommunicationController
+    configController: ConfigController
 };
 export const applicationContext = createContext<ApplicationContext | undefined>(Symbol('context'));

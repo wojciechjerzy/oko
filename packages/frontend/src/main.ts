@@ -3,6 +3,7 @@ import {
     Button,
     ClockController,
     CommunicationController,
+    ConfigController,
     Data,
     MenuController,
     ObservableValue,
@@ -13,7 +14,7 @@ import {
     SpotifyController,
     State
 } from "./index";
-import {Cat, Clock, Download, EllipsisVertical, Image, Moon, Music, Power, Settings, Sun, Watch} from "lucide";
+import {Cat, Clock, Download, EllipsisVertical, Flame, Image, Moon, Music, Power, Settings, Sun, Watch} from "lucide";
 import {icon} from "./utils/icon";
 
 (async function () {
@@ -98,6 +99,12 @@ import {icon} from "./utils/icon";
                             menuController.removeMenu(menu)
                         }
                     }, {
+                        name: icon(Flame),
+                        onClick: (menu) => {
+                            state.page.value = "fireplace"
+                            menuController.removeMenu(menu)
+                        }
+                    }, {
                         name: icon(Settings),
                         onClick: (menu) => {
                             state.page.value = "settings"
@@ -142,6 +149,7 @@ import {icon} from "./utils/icon";
         clockController: new ClockController(),
         brightnessController: new BrightnessController({communicationController, state, data}),
         communicationController,
+        configController: new ConfigController({communicationController}),
         photoController: new PhotoController({communicationController})
     };
     document.body.appendChild(root);

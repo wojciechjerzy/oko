@@ -9,6 +9,7 @@ import {PhotoPage} from "../modules/photo/PhotoPage";
 import {SettingsPage} from "../modules/settings/SettingsPage";
 import {SpotifyPage} from "../modules/spotify/SpotifyPage";
 import {CatsPage} from "../modules/moon/CatsPage";
+import {FireplacePage} from "../modules/fireplace/FireplacePage";
 import {Page} from "../Page";
 import {BrightnessPage} from "../modules/brightness/BrightnessPage";
 
@@ -92,6 +93,7 @@ export class Root extends LitElement {
                         photos: () => PhotoPage.template({clazz: "page"}),
                         moon: () => MoonPage.template({clazz: "page"}),
                         cat: () => CatsPage.template({clazz: "page"}),
+                        fireplace: () => FireplacePage.template({clazz: "page"}),
                         settings: () => SettingsPage.template({clazz: "page"}),
                         brightness: () => BrightnessPage.template({clazz: "page"}),
                     }, this.controllers.state.page.value)
