@@ -5,6 +5,16 @@ Format wpisu: data, czego dotyczy, decyzja lub wniosek i krótkie uzasadnienie.
 
 ---
 
+## 2026-12-08: `npm install` przed każdym uruchomieniem
+
+**Decyzje**
+- `run.sh` (używany przez skrót na pulpicie i autostart) najpierw robi `npm install`, a potem `npm run run`. Powód: po `git pull` na innym urządzeniu brakowało nowej paczki (`lucide`).
+- Opcje: `--no-audit --no-fund` (szybciej, mniej komunikatów) i `--no-package-lock`, bo repozytorium nie ma `package-lock.json` i nie chcemy, żeby każde urządzenie tworzyło własny, nieśledzony plik.
+- Jeśli `npm install` się nie uda (np. brak internetu przy starcie), skrypt wypisuje ostrzeżenie i uruchamia OKO z paczkami, które już są.
+- Gdy wszystko jest zainstalowane, `npm install` trwa ok. 1,5 s na Raspberry Pi 5.
+
+---
+
 ## 2026-12-08: Kominek (film z YouTube)
 
 **Decyzje**
